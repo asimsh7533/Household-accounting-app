@@ -1,135 +1,375 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f4f43">
 <title>Household Accounting</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#f2f5f9;color:#202938;font-family:Arial,sans-serif}
-header{background:#173b65;color:white;padding:20px}
-header h2{margin:0 0 6px}
-main{padding:15px;max-width:650px;margin:auto}
-.card{background:white;padding:16px;border-radius:13px;margin-bottom:13px;box-shadow:0 2px 8px #0001}
-.balance{font-size:27px;font-weight:bold;margin-top:8px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-input,select,button{width:100%;padding:12px;margin:6px 0;border:1px solid #d5dce5;border-radius:8px;font-size:15px}
-button{background:#173b65;color:white;border:0;font-weight:bold}
-button.secondary{background:#e7edf5;color:#173b65}
-.transaction{padding:12px 0;border-bottom:1px solid #eee}
-.income{color:green}.expense{color:#d33}
-small{color:#697586}
+:root{
+  --bg:#f2f5f3; --card:#ffffff; --ink:#14231f; --muted:#5d6e68; --line:#dbe3df;
+  --brand:#0f4f43; --brand-ink:#ffffff; --inc:#17795a; --exp:#b53f2b; --inc-bg:#e3f3ec; --exp-bg:#fbe9e5;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+header{background:var(--brand);color:var(--brand-ink);padding:calc(18px + env(safe-area-inset-top,0px)) 18px 22px}
+header small{opacity:.75;font-size:13px}
+header .total{font-size:32px;font-weight:700;letter-spacing:-.5px;margin-top:2px}
+main{padding:14px;max-width:640px;margin:0 auto}
+h2{font-size:17px;margin:20px 2px 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.accs{display:grid;gap:10px}
+.acc{display:flex;justify-content:space-between;align-items:center}
+.acc b{font-size:15px}
+.acc .bal{font-size:19px;font-weight:700}
+.acc .sub{color:var(--muted);font-size:12.5px;margin-top:2px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat .l{color:var(--muted);font-size:13px}
+.stat .v{font-size:19px;font-weight:700;margin-top:2px}
+.pos{color:var(--inc)} .neg{color:var(--exp)}
+.list{display:grid;gap:8px}
+.tx{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 12px;width:100%;text-align:left;font:inherit;color:inherit}
+.tx .dot{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-weight:700;flex:none}
+.tx.income .dot{background:var(--inc-bg);color:var(--inc)}
+.tx.expense .dot{background:var(--exp-bg);color:var(--exp)}
+.tx .mid{flex:1;min-width:0}
+.tx .mid b{display:block;font-size:15px}
+.tx .mid span{display:block;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx .amt{font-weight:700;white-space:nowrap}
+.empty{color:var(--muted);text-align:center;padding:26px 10px;border:1px dashed var(--line);border-radius:12px}
+.bar{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.bar input,.bar select{flex:1}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+label{display:block;font-size:13.5px;color:var(--muted);margin:12px 0 5px}
+.btn{font:inherit;font-weight:600;border:0;border-radius:11px;padding:12px 16px;background:var(--brand);color:#fff;cursor:pointer}
+.btn.inc{background:var(--inc)} .btn.exp{background:var(--exp)}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:transparent;color:var(--exp);border:1px solid var(--exp)}
+.btn.block{width:100%}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav button{font:inherit;font-size:12.5px;background:none;border:0;padding:11px 4px 10px;color:var(--muted);cursor:pointer}
+nav button .ic{display:block;font-size:20px;line-height:1.1;margin-bottom:2px}
+nav button.on{color:var(--brand);font-weight:700}
+.fab{position:fixed;right:16px;bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:4;box-shadow:0 4px 14px rgba(0,0,0,.22);border-radius:999px;padding:14px 20px}
+.sheet-bg{position:fixed;inset:0;background:rgba(10,20,17,.5);display:none;z-index:10;align-items:flex-end;justify-content:center}
+.sheet-bg.open{display:flex}
+.sheet{background:#fff;width:100%;max-width:640px;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));max-height:92vh;overflow:auto}
+.sheet h3{margin:0 0 4px;font-size:18px}
+.actions{display:flex;gap:10px;margin-top:18px}
+.actions .btn{flex:1}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:20;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+.hint{color:var(--muted);font-size:13px;margin:6px 2px}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0e1714;--card:#16221e;--ink:#e6efeb;--muted:#93a69f;--line:#26362f;--brand:#0f4f43;--inc:#4fcf9f;--exp:#ff8d78;--inc-bg:#173a2f;--exp-bg:#3d211b}
+  input,select,textarea,.sheet,nav{background:#16221e}
+  .btn.inc{background:#1d8a67;color:#fff} .btn.exp{background:#c4492f;color:#fff}
+}
 </style>
 </head>
 <body>
+
 <header>
-<h2>Household Accounting</h2>
-<small style="color:#dce8f5">Your personal finance manager</small>
+  <small>Total available balance</small>
+  <div class="total" id="hTotal">Rs 0</div>
 </header>
-<main>
-<div class="card">
-<small>Total Balance</small>
-<div class="balance" id="balance">Rs. 0</div>
-</div>
 
-<div class="grid">
-<div class="card"><small>Total Income</small><h3 id="income">Rs. 0</h3></div>
-<div class="card"><small>Total Expenses</small><h3 id="expense">Rs. 0</h3></div>
-</div>
+<main id="view"></main>
 
-<div class="card">
-<h3>Add Transaction</h3>
-<select id="type">
-<option value="income">Income</option>
-<option value="expense">Expense</option>
-</select>
-<select id="account">
-<option>Domestic Account 1</option>
-<option>Domestic Account 2</option>
-<option>Saving Account</option>
-</select>
-<input id="amount" type="number" min="1" placeholder="Amount (Rs.)">
-<input id="note" type="text" placeholder="Description">
-<input id="date" type="date">
-<button onclick="addTransaction()">Save Transaction</button>
-</div>
+<nav>
+  <button data-tab="home"><span class="ic">⌂</span>Home</button>
+  <button data-tab="income"><span class="ic">＋</span>Income</button>
+  <button data-tab="expense"><span class="ic">－</span>Expense</button>
+  <button data-tab="accounts"><span class="ic">▤</span>Accounts</button>
+</nav>
 
-<div class="card">
-<h3>Account Balances</h3>
-<div id="accounts"></div>
-</div>
-
-<div class="card">
-<h3>Transaction History</h3>
-<div id="history">No transactions yet.</div>
-</div>
-</main>
+<div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
 
 <script>
-let transactions=JSON.parse(localStorage.getItem("householdTransactions")||"[]");
+(function(){
+  "use strict";
+  var KEY = "household_app_v1";
 
-function money(n){
-return "Rs. "+Number(n).toLocaleString("en-PK");
-}
+  var DEFAULTS = {
+    accounts: [
+      {id:"a1", name:"Domestic Account 1", opening:0},
+      {id:"a2", name:"Domestic Account 2", opening:0},
+      {id:"a3", name:"Saving Account", opening:0}
+    ],
+    categories: {
+      income: ["Salary","Business","Rent","Gift","Other"],
+      expense: ["Grocery","Utilities","Rent","School fees","Medical","Transport","Food","Shopping","Other"]
+    },
+    txs: []
+  };
 
-function addTransaction(){
-let type=document.getElementById("type").value;
-let account=document.getElementById("account").value;
-let amount=Number(document.getElementById("amount").value);
-let note=document.getElementById("note").value.trim();
-let date=document.getElementById("date").value;
+  var state = load();
+  var tab = "home";
+  var filter = {income:{month:"", q:""}, expense:{month:"", q:""}};
 
-if(!amount||amount<=0){alert("Please enter a valid amount.");return;}
-if(!date){alert("Please select a date.");return;}
+  function load(){
+    try{
+      var raw = localStorage.getItem(KEY);
+      if(raw){
+        var s = JSON.parse(raw);
+        if(s && s.accounts && s.txs && s.categories) return s;
+      }
+    }catch(e){}
+    return JSON.parse(JSON.stringify(DEFAULTS));
+  }
+  function save(){
+    try{ localStorage.setItem(KEY, JSON.stringify(state)); }
+    catch(e){ toast("Could not save data. Storage may be full or blocked."); }
+  }
 
-transactions.push({type,account,amount,note,date});
-localStorage.setItem("householdTransactions",JSON.stringify(transactions));
+  /* ---------- helpers ---------- */
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+  function uid(){ return "t"+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+  function pkr(n){
+    n = Math.round((Number(n)||0)*100)/100;
+    var neg = n<0; n = Math.abs(n);
+    var parts = n.toFixed(2).split(".");
+    var i = parts[0], last3 = i.slice(-3), rest = i.slice(0,-3);
+    if(rest) last3 = rest.replace(/\B(?=(\d{2})+(?!\d))/g,",")+","+last3;
+    var dec = parts[1]==="00" ? "" : "."+parts[1];
+    return (neg?"-":"")+"Rs "+last3+dec;
+  }
+  function today(){
+    var d = new Date(), m = d.getMonth()+1, day = d.getDate();
+    return d.getFullYear()+"-"+(m<10?"0":"")+m+"-"+(day<10?"0":"")+day;
+  }
+  function dmy(iso){
+    if(!iso) return "";
+    var p = iso.split("-"); return p[2]+"-"+p[1]+"-"+p[0];
+  }
+  function monthLabel(ym){
+    var names=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    var p = ym.split("-"); return names[+p[1]-1]+" "+p[0];
+  }
+  function accName(id){
+    for(var i=0;i<state.accounts.length;i++) if(state.accounts[i].id===id) return state.accounts[i].name;
+    return "Unknown";
+  }
+  function balanceOf(acc){
+    var b = Number(acc.opening)||0;
+    state.txs.forEach(function(t){
+      if(t.acc===acc.id) b += (t.type==="income"?1:-1)*t.amount;
+    });
+    return b;
+  }
+  function sum(type, ym){
+    return state.txs.reduce(function(s,t){
+      if(t.type!==type) return s;
+      if(ym && t.date.slice(0,7)!==ym) return s;
+      return s+t.amount;
+    },0);
+  }
+  function sorted(list){
+    return list.slice().sort(function(a,b){
+      return a.date<b.date?1:a.date>b.date?-1:(a.id<b.id?1:-1);
+    });
+  }
+  var toastTimer;
+  function toast(msg){
+    var t=$("toast"); t.textContent=msg; t.classList.add("show");
+    clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.classList.remove("show");},2200);
+  }
 
-document.getElementById("amount").value="";
-document.getElementById("note").value="";
-render();
-}
+  /* ---------- render ---------- */
+  function render(){
+    var total = state.accounts.reduce(function(s,a){return s+balanceOf(a);},0);
+    $("hTotal").textContent = pkr(total);
+    document.querySelectorAll("nav button").forEach(function(b){
+      b.classList.toggle("on", b.dataset.tab===tab);
+    });
+    var v = $("view");
+    if(tab==="home") v.innerHTML = homeHTML();
+    else if(tab==="accounts") v.innerHTML = accountsHTML();
+    else v.innerHTML = listHTML(tab);
+    window.scrollTo(0,0);
+  }
 
-function render(){
-let income=0,expense=0;
-let accounts={
-"Domestic Account 1":0,
-"Domestic Account 2":0,
-"Saving Account":0
-};
+  function txRow(t){
+    var sign = t.type==="income"?"+":"−";
+    return '<button class="tx '+t.type+'" data-edit="'+t.id+'">'+
+      '<div class="dot">'+(t.type==="income"?"↓":"↑")+'</div>'+
+      '<div class="mid"><b>'+esc(t.cat)+'</b><span>'+dmy(t.date)+' · '+esc(accName(t.acc))+(t.note?' · '+esc(t.note):'')+'</span></div>'+
+      '<div class="amt '+(t.type==="income"?"pos":"neg")+'">'+sign+' '+pkr(t.amount)+'</div></button>';
+  }
 
-transactions.forEach(t=>{
-if(t.type==="income"){
-income+=t.amount;
-accounts[t.account]+=t.amount;
-}else{
-expense+=t.amount;
-accounts[t.account]-=t.amount;
-}
-});
+  function homeHTML(){
+    var ym = today().slice(0,7);
+    var h = '<h2 style="margin-top:4px">Accounts</h2><div class="accs">';
+    state.accounts.forEach(function(a){
+      var b = balanceOf(a);
+      h += '<div class="card acc"><div><b>'+esc(a.name)+'</b><div class="sub">Opening: '+pkr(a.opening)+'</div></div>'+
+           '<div class="bal '+(b<0?"neg":"")+'">'+pkr(b)+'</div></div>';
+    });
+    h += '</div>';
+    h += '<h2>'+monthLabel(ym)+'</h2><div class="row2">'+
+      '<div class="card stat"><div class="l">Income</div><div class="v pos">'+pkr(sum("income",ym))+'</div></div>'+
+      '<div class="card stat"><div class="l">Expenses</div><div class="v neg">'+pkr(sum("expense",ym))+'</div></div></div>';
+    h += '<h2>Recent transactions</h2>';
+    var rec = sorted(state.txs).slice(0,8);
+    if(!rec.length) h += '<div class="empty">No transactions yet. Add your first income or expense.</div>';
+    else h += '<div class="list">'+rec.map(txRow).join("")+'</div>';
+    h += '<div class="row2" style="margin-top:16px"><button class="btn inc" data-add="income">Add income</button><button class="btn exp" data-add="expense">Add expense</button></div>';
+    return h;
+  }
 
-document.getElementById("income").textContent=money(income);
-document.getElementById("expense").textContent=money(expense);
-document.getElementById("balance").textContent=money(income-expense);
+  function listHTML(type){
+    var f = filter[type];
+    var list = sorted(state.txs.filter(function(t){
+      if(t.type!==type) return false;
+      if(f.month && t.date.slice(0,7)!==f.month) return false;
+      if(f.q){
+        var q=f.q.toLowerCase();
+        if((t.cat+" "+(t.note||"")+" "+accName(t.acc)).toLowerCase().indexOf(q)<0) return false;
+      }
+      return true;
+    }));
+    var months = {};
+    state.txs.forEach(function(t){ if(t.type===type) months[t.date.slice(0,7)]=1; });
+    var mk = Object.keys(months).sort().reverse();
+    var total = list.reduce(function(s,t){return s+t.amount;},0);
+    var title = type==="income"?"Income":"Expenses";
+    var h = '<h2 style="margin-top:4px">'+title+'</h2>';
+    h += '<div class="bar"><input id="fq" type="search" placeholder="Search" value="'+esc(f.q)+'">'+
+         '<select id="fm" style="max-width:150px"><option value="">All months</option>'+
+         mk.map(function(m){return '<option value="'+m+'"'+(m===f.month?" selected":"")+'>'+monthLabel(m)+'</option>';}).join("")+
+         '</select></div>';
+    h += '<div class="card stat" style="margin-bottom:10px"><div class="l">'+(f.month?monthLabel(f.month):"All time")+' total</div><div class="v '+(type==="income"?"pos":"neg")+'">'+pkr(total)+'</div></div>';
+    if(!list.length) h += '<div class="empty">'+(state.txs.some(function(t){return t.type===type;})?"Nothing matches this filter.":"No "+type+" recorded yet.")+'</div>';
+    else h += '<div class="list">'+list.map(txRow).join("")+'</div>';
+    h += '<button class="btn '+(type==="income"?"inc":"exp")+' fab" data-add="'+type+'">Add '+type+'</button>';
+    return h;
+  }
 
-document.getElementById("accounts").innerHTML=
-Object.entries(accounts).map(([name,value])=>
-`<p>${name}: <b>${money(value)}</b></p>`).join("");
+  function accountsHTML(){
+    var h = '<h2 style="margin-top:4px">Accounts</h2><p class="hint">Tap an account to rename it or set its opening balance.</p><div class="accs">';
+    state.accounts.forEach(function(a){
+      var b = balanceOf(a);
+      h += '<button class="card acc tx" style="display:flex" data-acc="'+a.id+'"><div><b>'+esc(a.name)+'</b><div class="sub">Opening: '+pkr(a.opening)+'</div></div>'+
+           '<div class="bal '+(b<0?"neg":"")+'">'+pkr(b)+'</div></button>';
+    });
+    h += '</div><p class="hint">Balance = opening balance + income − expenses.</p>';
+    return h;
+  }
 
-let history=[...transactions].reverse();
-document.getElementById("history").innerHTML=history.length?
-history.map(t=>`
-<div class="transaction">
-<b>${t.note||t.type}</b><br>
-<small>${t.date} · ${t.account}</small>
-<div class="${t.type}">${t.type==="income"?"+":"-"} ${money(t.amount)}</div>
-</div>`).join(""):"No transactions yet.";
-}
+  /* ---------- sheets ---------- */
+  function openSheet(html){ $("sheet").innerHTML = html; $("sheetBg").classList.add("open"); }
+  function closeSheet(){ $("sheetBg").classList.remove("open"); }
 
-document.getElementById("date").value=new Date().toISOString().slice(0,10);
-render();
+  function catOptions(type, selected){
+    var cats = state.categories[type].slice();
+    if(selected && cats.indexOf(selected)<0) cats.push(selected);
+    return cats.map(function(c){return '<option'+(c===selected?" selected":"")+'>'+esc(c)+'</option>';}).join("")+
+           '<option value="__new">+ New category…</option>';
+  }
+
+  function txSheet(type, id){
+    var t = id ? state.txs.filter(function(x){return x.id===id;})[0] : null;
+    var isInc = type==="income";
+    var h = '<h3>'+(t?"Edit ":"Add ")+(isInc?"income":"expense")+'</h3>';
+    h += '<label for="fAmt">Amount (Rs)</label><input id="fAmt" type="number" inputmode="decimal" min="0" step="any" placeholder="0" value="'+(t?t.amount:"")+'">';
+    h += '<label for="fCat">Category</label><select id="fCat">'+catOptions(type, t?t.cat:"")+'</select>';
+    h += '<label for="fAcc">'+(isInc?"Received in":"Paid from")+'</label><select id="fAcc">'+
+      state.accounts.map(function(a){return '<option value="'+a.id+'"'+((t&&t.acc===a.id)?" selected":"")+'>'+esc(a.name)+'</option>';}).join("")+'</select>';
+    h += '<label for="fDate">Date</label><input id="fDate" type="date" value="'+(t?t.date:today())+'">';
+    h += '<label for="fNote">Description / remarks</label><input id="fNote" type="text" maxlength="120" value="'+esc(t?t.note:"")+'">';
+    h += '<div class="actions">'+
+      (t?'<button class="btn danger" id="fDel">Delete</button>':'<button class="btn ghost" id="fCancel">Cancel</button>')+
+      '<button class="btn '+(isInc?"inc":"exp")+'" id="fSave">Save</button></div>';
+    openSheet(h);
+
+    var catSel = $("fCat"), prev = catSel.value;
+    catSel.addEventListener("change", function(){
+      if(catSel.value==="__new"){
+        var name = (prompt("New category name") || "").trim();
+        if(name){
+          if(state.categories[type].indexOf(name)<0){ state.categories[type].push(name); save(); }
+          catSel.innerHTML = catOptions(type, name);
+        } else { catSel.value = prev; }
+      }
+      prev = catSel.value;
+    });
+    if($("fCancel")) $("fCancel").onclick = closeSheet;
+    if($("fDel")) $("fDel").onclick = function(){
+      if(confirm("Delete this "+type+" entry?")){
+        state.txs = state.txs.filter(function(x){return x.id!==id;});
+        save(); closeSheet(); render(); toast("Deleted");
+      }
+    };
+    $("fSave").onclick = function(){
+      var amt = parseFloat($("fAmt").value);
+      var date = $("fDate").value;
+      if(!(amt>0)){ toast("Enter an amount greater than 0"); $("fAmt").focus(); return; }
+      if(!date){ toast("Choose a date"); return; }
+      var rec = {
+        id: t?t.id:uid(), type:type, amount:Math.round(amt*100)/100,
+        cat:$("fCat").value==="__new"?"Other":$("fCat").value,
+        acc:$("fAcc").value, date:date, note:$("fNote").value.trim()
+      };
+      if(t){ state.txs = state.txs.map(function(x){return x.id===t.id?rec:x;}); }
+      else state.txs.push(rec);
+      save(); closeSheet(); render(); toast(t?"Updated":"Saved");
+    };
+    if(!t) setTimeout(function(){ $("fAmt").focus(); },50);
+  }
+
+  function accSheet(id){
+    var a = state.accounts.filter(function(x){return x.id===id;})[0];
+    var h = '<h3>Edit account</h3>'+
+      '<label for="aName">Account name</label><input id="aName" type="text" maxlength="40" value="'+esc(a.name)+'">'+
+      '<label for="aOpen">Opening balance (Rs)</label><input id="aOpen" type="number" inputmode="decimal" step="any" value="'+a.opening+'">'+
+      '<p class="hint">Changing the opening balance changes the current balance by the same amount. Your transactions stay as they are.</p>'+
+      '<div class="actions"><button class="btn ghost" id="aCancel">Cancel</button><button class="btn" id="aSave">Save</button></div>';
+    openSheet(h);
+    $("aCancel").onclick = closeSheet;
+    $("aSave").onclick = function(){
+      var name = $("aName").value.trim();
+      var open = parseFloat($("aOpen").value);
+      if(!name){ toast("Enter an account name"); return; }
+      a.name = name; a.opening = isNaN(open)?0:open;
+      save(); closeSheet(); render(); toast("Account updated");
+    };
+  }
+
+  /* ---------- events ---------- */
+  document.querySelector("nav").addEventListener("click", function(e){
+    var b = e.target.closest("button"); if(!b) return;
+    tab = b.dataset.tab; render();
+  });
+  $("view").addEventListener("click", function(e){
+    var add = e.target.closest("[data-add]");
+    if(add){ txSheet(add.dataset.add); return; }
+    var ed = e.target.closest("[data-edit]");
+    if(ed){
+      var t = state.txs.filter(function(x){return x.id===ed.dataset.edit;})[0];
+      if(t) txSheet(t.type, t.id); return;
+    }
+    var ac = e.target.closest("[data-acc]");
+    if(ac){ accSheet(ac.dataset.acc); }
+  });
+  $("view").addEventListener("input", function(e){
+    if(e.target.id==="fq"){
+      filter[tab].q = e.target.value;
+      var pos = e.target.selectionStart;
+      render();
+      var q = $("fq"); q.focus(); q.setSelectionRange(pos,pos);
+    }
+  });
+  $("view").addEventListener("change", function(e){
+    if(e.target.id==="fm"){ filter[tab].month = e.target.value; render(); }
+  });
+  $("sheetBg").addEventListener("click", function(e){ if(e.target===this) closeSheet(); });
+
+  render();
+})();
 </script>
 </body>
 </html>
-
