@@ -8,13 +8,15 @@
 <style>
 :root{
   --bg:#f2f5f3; --card:#ffffff; --ink:#14231f; --muted:#5d6e68; --line:#dbe3df;
-  --brand:#0f4f43; --brand-ink:#ffffff; --inc:#17795a; --exp:#b53f2b; --inc-bg:#e3f3ec; --exp-bg:#fbe9e5;
+  --brand:#0f4f43; --brand-lt:#5fd1b0; --brand-ink:#ffffff; --inc:#17795a; --exp:#b53f2b; --inc-bg:#e3f3ec; --exp-bg:#fbe9e5;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px}
 body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 header{background:var(--brand);color:var(--brand-ink);padding:calc(18px + env(safe-area-inset-top,0px)) 18px 22px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
 header small{opacity:.75;font-size:13px}
+.eye{font:inherit;font-size:20px;background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:12px;width:44px;height:44px;cursor:pointer;flex:none}
 header .total{font-size:32px;font-weight:700;letter-spacing:-.5px;margin-top:2px}
 main{padding:14px;max-width:640px;margin:0 auto}
 h2{font-size:17px;margin:20px 2px 10px}
@@ -48,7 +50,7 @@ label{display:block;font-size:13.5px;color:var(--muted);margin:12px 0 5px}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .btn.danger{background:transparent;color:var(--exp);border:1px solid var(--exp)}
 .btn.block{width:100%}
-nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
 nav button{font:inherit;font-size:12.5px;background:none;border:0;padding:11px 4px 10px;color:var(--muted);cursor:pointer}
 nav button .ic{display:block;font-size:20px;line-height:1.1;margin-bottom:2px}
 nav button.on{color:var(--brand);font-weight:700}
@@ -62,18 +64,31 @@ nav button.on{color:var(--brand);font-weight:700}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:20;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.show{opacity:1}
 .hint{color:var(--muted);font-size:13px;margin:6px 2px}
-@media (prefers-color-scheme:dark){
-  :root{--bg:#0e1714;--card:#16221e;--ink:#e6efeb;--muted:#93a69f;--line:#26362f;--brand:#0f4f43;--inc:#4fcf9f;--exp:#ff8d78;--inc-bg:#173a2f;--exp-bg:#3d211b}
-  input,select,textarea,.sheet,nav{background:#16221e}
-  .btn.inc{background:#1d8a67;color:#fff} .btn.exp{background:#c4492f;color:#fff}
-}
+html[data-accent="blue"]{--brand:#1d4e89;--brand-lt:#7fb2f0}
+html[data-accent="purple"]{--brand:#5b3a8c;--brand-lt:#b79af0}
+html[data-accent="maroon"]{--brand:#8a2a3a;--brand-lt:#f09aa8}
+html[data-mode="dark"]{--bg:#0e1714;--card:#16221e;--ink:#e6efeb;--muted:#93a69f;--line:#26362f;--inc:#4fcf9f;--exp:#ff8d78;--inc-bg:#173a2f;--exp-bg:#3d211b;color-scheme:dark}
+html[data-mode="dark"] input,html[data-mode="dark"] select,html[data-mode="dark"] textarea,html[data-mode="dark"] .sheet,html[data-mode="dark"] nav{background:#16221e}
+html[data-mode="dark"] .btn.inc{background:#1d8a67;color:#fff}
+html[data-mode="dark"] .btn.exp{background:#c4492f;color:#fff}
+html[data-mode="dark"] nav button.on{color:var(--brand-lt)}
+html[data-mode="dark"] .btn:not(.inc):not(.exp):not(.ghost):not(.danger){background:var(--brand)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.seg button{font:inherit;padding:11px 6px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.seg button.on{border-color:var(--brand);outline:2px solid var(--brand);font-weight:700}
+.swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.sw{font:inherit;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.sw i{width:28px;height:28px;border-radius:50%;display:block}
+.sw.on{border-color:var(--brand);outline:2px solid var(--brand);font-weight:700}
+.setrow{display:flex;justify-content:space-between;align-items:center;gap:12px}
 </style>
 </head>
 <body>
 
 <header>
-  <small>Total available balance</small>
-  <div class="total" id="hTotal">Rs 0</div>
+  <div><small>Total available balance</small>
+  <div class="total" id="hTotal">Rs 0</div></div>
+  <button class="eye" id="eye" aria-label="Show or hide balances">👁</button>
 </header>
 
 <main id="view"></main>
@@ -83,6 +98,7 @@ nav button.on{color:var(--brand);font-weight:700}
   <button data-tab="income"><span class="ic">＋</span>Income</button>
   <button data-tab="expense"><span class="ic">－</span>Expense</button>
   <button data-tab="accounts"><span class="ic">▤</span>Accounts</button>
+  <button data-tab="settings"><span class="ic">⚙</span>Settings</button>
 </nav>
 
 <div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet"></div></div>
@@ -103,7 +119,8 @@ nav button.on{color:var(--brand);font-weight:700}
       income: ["Salary","Business","Rent","Gift","Other"],
       expense: ["Grocery","Utilities","Rent","School fees","Medical","Transport","Food","Shopping","Other"]
     },
-    txs: []
+    txs: [],
+    settings: {mode:"auto", accent:"green", hide:false}
   };
 
   var state = load();
@@ -115,7 +132,10 @@ nav button.on{color:var(--brand);font-weight:700}
       var raw = localStorage.getItem(KEY);
       if(raw){
         var s = JSON.parse(raw);
-        if(s && s.accounts && s.txs && s.categories) return s;
+        if(s && s.accounts && s.txs && s.categories){
+          s.settings = Object.assign({mode:"auto",accent:"green",hide:false}, s.settings||{});
+          return s;
+        }
       }
     }catch(e){}
     return JSON.parse(JSON.stringify(DEFAULTS));
@@ -129,7 +149,8 @@ nav button.on{color:var(--brand);font-weight:700}
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
   function uid(){ return "t"+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
-  function pkr(n){
+  function pkr(n){ return state.settings.hide ? "Rs ••••" : fmt(n); }
+  function fmt(n){
     n = Math.round((Number(n)||0)*100)/100;
     var neg = n<0; n = Math.abs(n);
     var parts = n.toFixed(2).split(".");
@@ -183,12 +204,15 @@ nav button.on{color:var(--brand);font-weight:700}
   function render(){
     var total = state.accounts.reduce(function(s,a){return s+balanceOf(a);},0);
     $("hTotal").textContent = pkr(total);
+    $("eye").textContent = state.settings.hide ? "🙈" : "👁";
+    applyTheme();
     document.querySelectorAll("nav button").forEach(function(b){
       b.classList.toggle("on", b.dataset.tab===tab);
     });
     var v = $("view");
     if(tab==="home") v.innerHTML = homeHTML();
     else if(tab==="accounts") v.innerHTML = accountsHTML();
+    else if(tab==="settings") v.innerHTML = settingsHTML();
     else v.innerHTML = listHTML(tab);
     window.scrollTo(0,0);
   }
@@ -257,6 +281,28 @@ nav button.on{color:var(--brand);font-weight:700}
            '<div class="bal '+(b<0?"neg":"")+'">'+pkr(b)+'</div></button>';
     });
     h += '</div><p class="hint">Balance = opening balance + income − expenses.</p>';
+    return h;
+  }
+
+  function applyTheme(){
+    var st = state.settings, m = st.mode;
+    if(m==="auto") m = (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+    var root = document.documentElement;
+    root.dataset.mode = m; root.dataset.accent = st.accent;
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if(meta) meta.content = getComputedStyle(root).getPropertyValue("--brand").trim() || "#0f4f43";
+  }
+
+  function settingsHTML(){
+    var st = state.settings;
+    var modes = [["auto","Auto"],["light","Light"],["dark","Dark"]];
+    var accents = [["green","Green","#0f4f43"],["blue","Blue","#1d4e89"],["purple","Purple","#5b3a8c"],["maroon","Maroon","#8a2a3a"]];
+    var h = '<h2 style="margin-top:4px">Theme</h2><div class="seg">'+
+      modes.map(function(x){return '<button data-mode="'+x[0]+'" class="'+(st.mode===x[0]?"on":"")+'">'+x[1]+'</button>';}).join("")+'</div>';
+    h += '<h2>Colour</h2><div class="swatches">'+
+      accents.map(function(x){return '<button class="sw '+(st.accent===x[0]?"on":"")+'" data-accent="'+x[0]+'"><i style="background:'+x[2]+'"></i>'+x[1]+'</button>';}).join("")+'</div>';
+    h += '<h2>Privacy</h2><div class="card setrow"><div><b>Hide balances</b><div class="hint" style="margin:2px 0 0">You can also tap the eye button at the top.</div></div>'+
+      '<button class="btn '+(st.hide?"":"ghost")+'" data-hide="1">'+(st.hide?"Hidden":"Visible")+'</button></div>';
     return h;
   }
 
@@ -352,6 +398,11 @@ nav button.on{color:var(--brand);font-weight:700}
       var t = state.txs.filter(function(x){return x.id===ed.dataset.edit;})[0];
       if(t) txSheet(t.type, t.id); return;
     }
+    var md = e.target.closest("[data-mode]");
+    if(md){ state.settings.mode = md.dataset.mode; save(); render(); return; }
+    var ak = e.target.closest("[data-accent]");
+    if(ak){ state.settings.accent = ak.dataset.accent; save(); render(); return; }
+    if(e.target.closest("[data-hide]")){ state.settings.hide = !state.settings.hide; save(); render(); return; }
     var ac = e.target.closest("[data-acc]");
     if(ac){ accSheet(ac.dataset.acc); }
   });
@@ -366,6 +417,14 @@ nav button.on{color:var(--brand);font-weight:700}
   $("view").addEventListener("change", function(e){
     if(e.target.id==="fm"){ filter[tab].month = e.target.value; render(); }
   });
+  $("eye").addEventListener("click", function(){
+    state.settings.hide = !state.settings.hide; save(); render();
+  });
+  if(window.matchMedia){
+    var mq = matchMedia("(prefers-color-scheme: dark)");
+    var onMq = function(){ if(state.settings.mode==="auto") applyTheme(); };
+    if(mq.addEventListener) mq.addEventListener("change", onMq);
+  }
   $("sheetBg").addEventListener("click", function(e){ if(e.target===this) closeSheet(); });
 
   render();
