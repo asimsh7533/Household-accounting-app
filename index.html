@@ -1,1 +1,135 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Household Accounting</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f9;color:#202938;font-family:Arial,sans-serif}
+header{background:#173b65;color:white;padding:20px}
+header h2{margin:0 0 6px}
+main{padding:15px;max-width:650px;margin:auto}
+.card{background:white;padding:16px;border-radius:13px;margin-bottom:13px;box-shadow:0 2px 8px #0001}
+.balance{font-size:27px;font-weight:bold;margin-top:8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+input,select,button{width:100%;padding:12px;margin:6px 0;border:1px solid #d5dce5;border-radius:8px;font-size:15px}
+button{background:#173b65;color:white;border:0;font-weight:bold}
+button.secondary{background:#e7edf5;color:#173b65}
+.transaction{padding:12px 0;border-bottom:1px solid #eee}
+.income{color:green}.expense{color:#d33}
+small{color:#697586}
+</style>
+</head>
+<body>
+<header>
+<h2>Household Accounting</h2>
+<small style="color:#dce8f5">Your personal finance manager</small>
+</header>
+<main>
+<div class="card">
+<small>Total Balance</small>
+<div class="balance" id="balance">Rs. 0</div>
+</div>
+
+<div class="grid">
+<div class="card"><small>Total Income</small><h3 id="income">Rs. 0</h3></div>
+<div class="card"><small>Total Expenses</small><h3 id="expense">Rs. 0</h3></div>
+</div>
+
+<div class="card">
+<h3>Add Transaction</h3>
+<select id="type">
+<option value="income">Income</option>
+<option value="expense">Expense</option>
+</select>
+<select id="account">
+<option>Domestic Account 1</option>
+<option>Domestic Account 2</option>
+<option>Saving Account</option>
+</select>
+<input id="amount" type="number" min="1" placeholder="Amount (Rs.)">
+<input id="note" type="text" placeholder="Description">
+<input id="date" type="date">
+<button onclick="addTransaction()">Save Transaction</button>
+</div>
+
+<div class="card">
+<h3>Account Balances</h3>
+<div id="accounts"></div>
+</div>
+
+<div class="card">
+<h3>Transaction History</h3>
+<div id="history">No transactions yet.</div>
+</div>
+</main>
+
+<script>
+let transactions=JSON.parse(localStorage.getItem("householdTransactions")||"[]");
+
+function money(n){
+return "Rs. "+Number(n).toLocaleString("en-PK");
+}
+
+function addTransaction(){
+let type=document.getElementById("type").value;
+let account=document.getElementById("account").value;
+let amount=Number(document.getElementById("amount").value);
+let note=document.getElementById("note").value.trim();
+let date=document.getElementById("date").value;
+
+if(!amount||amount<=0){alert("Please enter a valid amount.");return;}
+if(!date){alert("Please select a date.");return;}
+
+transactions.push({type,account,amount,note,date});
+localStorage.setItem("householdTransactions",JSON.stringify(transactions));
+
+document.getElementById("amount").value="";
+document.getElementById("note").value="";
+render();
+}
+
+function render(){
+let income=0,expense=0;
+let accounts={
+"Domestic Account 1":0,
+"Domestic Account 2":0,
+"Saving Account":0
+};
+
+transactions.forEach(t=>{
+if(t.type==="income"){
+income+=t.amount;
+accounts[t.account]+=t.amount;
+}else{
+expense+=t.amount;
+accounts[t.account]-=t.amount;
+}
+});
+
+document.getElementById("income").textContent=money(income);
+document.getElementById("expense").textContent=money(expense);
+document.getElementById("balance").textContent=money(income-expense);
+
+document.getElementById("accounts").innerHTML=
+Object.entries(accounts).map(([name,value])=>
+`<p>${name}: <b>${money(value)}</b></p>`).join("");
+
+let history=[...transactions].reverse();
+document.getElementById("history").innerHTML=history.length?
+history.map(t=>`
+<div class="transaction">
+<b>${t.note||t.type}</b><br>
+<small>${t.date} · ${t.account}</small>
+<div class="${t.type}">${t.type==="income"?"+":"-"} ${money(t.amount)}</div>
+</div>`).join(""):"No transactions yet.";
+}
+
+document.getElementById("date").value=new Date().toISOString().slice(0,10);
+render();
+</script>
+</body>
+</html>
+
