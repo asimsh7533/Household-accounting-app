@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f4f43">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
 <title>Household Accounting</title>
 <style>
 :root{
@@ -35,6 +39,7 @@ h2{font-size:17px;margin:20px 2px 10px}
 .tx .dot{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-weight:700;flex:none}
 .tx.income .dot{background:var(--inc-bg);color:var(--inc)}
 .tx.expense .dot{background:var(--exp-bg);color:var(--exp)}
+.tx.transfer .dot{background:var(--line);color:var(--ink)}
 .tx .mid{flex:1;min-width:0}
 .tx .mid b{display:block;font-size:15px}
 .tx .mid span{display:block;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -50,8 +55,8 @@ label{display:block;font-size:13.5px;color:var(--muted);margin:12px 0 5px}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .btn.danger{background:transparent;color:var(--exp);border:1px solid var(--exp)}
 .btn.block{width:100%}
-nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
-nav button{font:inherit;font-size:12.5px;background:none;border:0;padding:11px 4px 10px;color:var(--muted);cursor:pointer}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,1fr);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav button{font:inherit;font-size:11.5px;background:none;border:0;padding:11px 4px 10px;color:var(--muted);cursor:pointer}
 nav button .ic{display:block;font-size:20px;line-height:1.1;margin-bottom:2px}
 nav button.on{color:var(--brand);font-weight:700}
 .fab{position:fixed;right:16px;bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:4;box-shadow:0 4px 14px rgba(0,0,0,.22);border-radius:999px;padding:14px 20px}
@@ -80,6 +85,25 @@ html[data-mode="dark"] .btn:not(.inc):not(.exp):not(.ghost):not(.danger){backgro
 .sw{font:inherit;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 .sw i{width:28px;height:28px;border-radius:50%;display:block}
 .sw.on{border-color:var(--brand);outline:2px solid var(--brand);font-weight:700}
+.badge{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--line);white-space:nowrap}
+.badge.ok{background:var(--inc-bg);color:var(--inc)}.badge.warn{background:var(--exp-bg);color:var(--exp)}
+.back{font:inherit;background:none;border:0;color:var(--brand);font-weight:600;padding:4px 0;cursor:pointer}
+html[data-mode="dark"] .back{color:var(--brand-lt)}
+ #lock{position:fixed;inset:0;z-index:100;background:var(--brand);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px}
+#lock.on{display:flex}
+#lock h1{font-size:20px;margin:0}
+.dots{display:flex;gap:14px;height:16px}.dots i{width:14px;height:14px;border-radius:50%;border:2px solid #fff;display:block}.dots i.f{background:#fff}
+.pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px}
+.pad button{font:inherit;font-size:24px;height:72px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;cursor:pointer}
+#lockMsg{min-height:20px;font-size:14px;text-align:center}
+#rec{display:none;width:100%;max-width:320px}
+#lock.rc #rec{display:block}
+#lock.rc .pad,#lock.rc .dots,#lock.rc #forgot{display:none}
+#rec input{margin:5px 0;color:#14231f;background:#fff}
+#rec label{color:#fff;opacity:.85;margin:10px 0 2px}
+#rec .btn{width:100%;margin-top:10px;background:#fff;color:#14231f}
+#rec .lk{display:block;margin:12px auto 0}
+.lk{font:inherit;font-size:13px;background:none;border:0;color:#fff;opacity:.8;text-decoration:underline;cursor:pointer}
 .setrow{display:flex;justify-content:space-between;align-items:center;gap:12px}
 </style>
 </head>
@@ -87,7 +111,7 @@ html[data-mode="dark"] .btn:not(.inc):not(.exp):not(.ghost):not(.danger){backgro
 
 <header>
   <div><small>Total available balance</small>
-  <div class="total" id="hTotal">Rs 0</div></div>
+  <div class="total" id="hTotal">Rs 0</div><small id="hSub"></small></div>
   <button class="eye" id="eye" aria-label="Show or hide balances">👁</button>
 </header>
 
@@ -98,11 +122,17 @@ html[data-mode="dark"] .btn:not(.inc):not(.exp):not(.ghost):not(.danger){backgro
   <button data-tab="income"><span class="ic">＋</span>Income</button>
   <button data-tab="expense"><span class="ic">－</span>Expense</button>
   <button data-tab="accounts"><span class="ic">▤</span>Accounts</button>
+  <button data-tab="loans"><span class="ic">⇆</span>Loans</button>
   <button data-tab="settings"><span class="ic">⚙</span>Settings</button>
 </nav>
 
 <div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"></div>
+<div id="lock"><h1>Household Accounting</h1><div>Enter your PIN</div><div class="dots" id="dots"></div><div id="lockMsg"></div><div class="pad" id="pad"></div><button class="lk" id="forgot">Forgot PIN?</button>
+<div id="rec"><label for="rC4">Last 4 digits of your CNIC</label><input id="rC4" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+<label for="rN4">New 4-digit PIN</label><input id="rN4" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+<label for="rN42">Confirm new PIN</label><input id="rN42" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+<button class="btn" id="recGo" type="button">Reset PIN</button><button class="lk" id="recX" type="button">Back</button><button class="lk" id="recErase" type="button">Erase all data instead</button></div></div>
 
 <script>
 (function(){
@@ -110,21 +140,30 @@ html[data-mode="dark"] .btn:not(.inc):not(.exp):not(.ghost):not(.danger){backgro
   var KEY = "household_app_v1";
 
   var DEFAULTS = {
+    ver: 2,
     accounts: [
-      {id:"a1", name:"Domestic Account 1", opening:0},
-      {id:"a2", name:"Domestic Account 2", opening:0},
-      {id:"a3", name:"Saving Account", opening:0}
+      {id:"a1", name:"Domestic Account 1", type:"domestic", opening:0, visible:true},
+      {id:"a2", name:"Domestic Account 2", type:"domestic", opening:0, visible:true},
+      {id:"b1", name:"Bank Account 1", type:"bank", opening:0, visible:true},
+      {id:"b2", name:"Bank Account 2", type:"bank", opening:0, visible:true},
+      {id:"w1", name:"Easypaisa / JazzCash", type:"wallet", opening:0, visible:true},
+      {id:"a3", name:"Saving Account", type:"saving", opening:0, visible:true}
     ],
+    loans: [], repays: [],
     categories: {
       income: ["Salary","Business","Rent","Gift","Other"],
       expense: ["Grocery","Utilities","Rent","School fees","Medical","Transport","Food","Shopping","Other"]
     },
     txs: [],
+    transfers: [],
     settings: {mode:"auto", accent:"green", hide:false}
   };
 
   var state = load();
   var tab = "home";
+  var homeSub = "", repMonth = today().slice(0,7);
+  var accSub = "", stmt = {acc:"all",month:""}, loanTab = "people", ledgerP = "";
+  var TYPES = {domestic:"Domestic / Cash",bank:"Bank",wallet:"Easypaisa / JazzCash",saving:"Saving"};
   var filter = {income:{month:"", q:""}, expense:{month:"", q:""}};
 
   function load(){
@@ -133,6 +172,15 @@ html[data-mode="dark"] .btn:not(.inc):not(.exp):not(.ghost):not(.danger){backgro
       if(raw){
         var s = JSON.parse(raw);
         if(s && s.accounts && s.txs && s.categories){
+          if(!s.transfers) s.transfers = [];
+          if(!s.loans) s.loans = []; if(!s.repays) s.repays = [];
+          if(!s.ver){
+            s.ver = 2; var T = {a1:"domestic",a2:"domestic",a3:"saving"};
+            s.accounts.forEach(function(a){ a.type = a.type||T[a.id]||"domestic"; if(a.visible===undefined) a.visible = true; });
+            [["b1","Bank Account 1","bank"],["b2","Bank Account 2","bank"],["w1","Easypaisa / JazzCash","wallet"]].forEach(function(x){
+              if(!s.accounts.some(function(a){return a.id===x[0];})) s.accounts.push({id:x[0],name:x[1],type:x[2],opening:0,visible:true});
+            });
+          }
           s.settings = Object.assign({mode:"auto",accent:"green",hide:false}, s.settings||{});
           return s;
         }
@@ -175,12 +223,42 @@ html[data-mode="dark"] .btn:not(.inc):not(.exp):not(.ghost):not(.danger){backgro
     for(var i=0;i<state.accounts.length;i++) if(state.accounts[i].id===id) return state.accounts[i].name;
     return "Unknown";
   }
-  function balanceOf(acc){
-    var b = Number(acc.opening)||0;
-    state.txs.forEach(function(t){
-      if(t.acc===acc.id) b += (t.type==="income"?1:-1)*t.amount;
+  function acc(id){ return state.accounts.filter(function(a){return a.id===id;})[0]; }
+  function vis(){ return state.accounts.filter(function(a){return a.visible!==false;}); }
+  function isSave(a){ return a.type==="saving"; }
+  function notSave(a){ return a.type!=="saving"; }
+  function loan(id){ return state.loans.filter(function(l){return l.id===id;})[0]; }
+  function repaid(L){ return state.repays.reduce(function(s,r){return r.loan===L.id?s+r.amount:s;},0); }
+  function status(L){ var p=repaid(L); return p<=0?"Pending":(p>=L.amount?"Completed":"Partially Paid"); }
+  function allMoves(){
+    var m=[];
+    state.txs.forEach(function(t){ m.push({d:t.date,id:t.id,a:t.acc,v:(t.type==="income"?1:-1)*t.amount,l:(t.type==="income"?"Income · ":"Expense · ")+t.cat,s:t.note,k:t.type}); });
+    state.transfers.forEach(function(t){
+      m.push({d:t.date,id:t.id,a:t.from,x:t.to,amt:t.amount,v:-t.amount,l:"Transfer to "+accName(t.to),s:t.note,k:"transfer"});
+      m.push({d:t.date,id:t.id,a:t.to,x:t.from,amt:t.amount,v:t.amount,l:"Transfer from "+accName(t.from),s:t.note,k:"transfer"});
     });
-    return b;
+    state.loans.forEach(function(t){
+      m.push({d:t.date,id:t.id,a:t.acc,v:(t.kind==="given"?-1:1)*t.amount,l:(t.kind==="given"?"Loan given to ":"Loan taken from ")+t.person,s:t.note,k:"loan"});
+    });
+    state.repays.forEach(function(r){
+      var L=loan(r.loan); if(!L) return;
+      m.push({d:r.date,id:r.id,a:r.acc,v:(L.kind==="given"?1:-1)*r.amount,l:(L.kind==="given"?"Repayment from ":"Repayment to ")+L.person,s:r.note,k:"loan"});
+    });
+    return m;
+  }
+  function balanceOf(a){
+    return (Number(a.opening)||0)+allMoves().reduce(function(s,m){return m.a===a.id?s+m.v:s;},0);
+  }
+  function sumBal(list){ return list.reduce(function(s,a){return s+balanceOf(a);},0); }
+  function accOpts(sel){ return state.accounts.map(function(a){return '<option value="'+a.id+'"'+(a.id===sel?" selected":"")+'>'+esc(a.name)+'</option>';}).join(""); }
+  function people(){
+    var g={}, out=[];
+    state.loans.forEach(function(L){
+      var k=L.person.trim().toLowerCase();
+      if(!g[k]){ g[k]={key:k,name:L.person.trim(),net:0,n:0}; out.push(g[k]); }
+      g[k].n++; g[k].net += (L.kind==="given"?1:-1)*(L.amount-repaid(L));
+    });
+    return out.sort(function(a,b){return a.name.localeCompare(b.name);});
   }
   function sum(type, ym){
     return state.txs.reduce(function(s,t){
@@ -202,8 +280,9 @@ html[data-mode="dark"] .btn:not(.inc):not(.exp):not(.ghost):not(.danger){backgro
 
   /* ---------- render ---------- */
   function render(){
-    var total = state.accounts.reduce(function(s,a){return s+balanceOf(a);},0);
-    $("hTotal").textContent = pkr(total);
+    var vs = vis();
+    $("hTotal").textContent = pkr(sumBal(vs));
+    $("hSub").textContent = "Spending "+pkr(sumBal(vs.filter(notSave)))+" · Savings "+pkr(sumBal(vs.filter(isSave)));
     $("eye").textContent = state.settings.hide ? "🙈" : "👁";
     applyTheme();
     document.querySelectorAll("nav button").forEach(function(b){
@@ -212,6 +291,7 @@ html[data-mode="dark"] .btn:not(.inc):not(.exp):not(.ghost):not(.danger){backgro
     var v = $("view");
     if(tab==="home") v.innerHTML = homeHTML();
     else if(tab==="accounts") v.innerHTML = accountsHTML();
+    else if(tab==="loans") v.innerHTML = loansHTML();
     else if(tab==="settings") v.innerHTML = settingsHTML();
     else v.innerHTML = listHTML(tab);
     window.scrollTo(0,0);
@@ -225,15 +305,17 @@ html[data-mode="dark"] .btn:not(.inc):not(.exp):not(.ghost):not(.danger){backgro
       '<div class="amt '+(t.type==="income"?"pos":"neg")+'">'+sign+' '+pkr(t.amount)+'</div></button>';
   }
 
+  function accCard(a,click){
+    var b=balanceOf(a), t=click?"button":"div";
+    return '<'+t+(click?' data-acc="'+a.id+'" class="card acc tx" style="display:flex"':' class="card acc"')+'><div><b>'+esc(a.name)+'</b><div class="sub">'+TYPES[a.type]+(a.visible===false?" · hidden":"")+'</div></div><div class="bal '+(b<0?"neg":"")+'">'+pkr(b)+'</div></'+t+'>';
+  }
   function homeHTML(){
-    var ym = today().slice(0,7);
-    var h = '<h2 style="margin-top:4px">Accounts</h2><div class="accs">';
-    state.accounts.forEach(function(a){
-      var b = balanceOf(a);
-      h += '<div class="card acc"><div><b>'+esc(a.name)+'</b><div class="sub">Opening: '+pkr(a.opening)+'</div></div>'+
-           '<div class="bal '+(b<0?"neg":"")+'">'+pkr(b)+'</div></div>';
-    });
-    h += '</div>';
+    if(homeSub==="rep") return reportHTML();
+    var ym = today().slice(0,7), sp=vis().filter(notSave), sv=vis().filter(isSave);
+    var h = '<h2 style="margin-top:4px">Spending accounts · '+pkr(sumBal(sp))+'</h2><div class="accs">'+sp.map(function(a){return accCard(a);}).join("")+'</div>';
+    if(sv.length) h += '<h2>Savings · '+pkr(sumBal(sv))+'</h2><div class="accs">'+sv.map(function(a){return accCard(a);}).join("")+'</div>';
+    var rc=0,py=0; state.loans.forEach(function(L){ var r=L.amount-repaid(L); if(L.kind==="given") rc+=r; else py+=r; });
+    h += '<h2>Pending loans</h2><div class="row2" data-go="loans"><div class="card stat"><div class="l">To receive</div><div class="v pos">'+pkr(rc)+'</div></div><div class="card stat"><div class="l">To pay</div><div class="v neg">'+pkr(py)+'</div></div></div>';
     h += '<h2>'+monthLabel(ym)+'</h2><div class="row2">'+
       '<div class="card stat"><div class="l">Income</div><div class="v pos">'+pkr(sum("income",ym))+'</div></div>'+
       '<div class="card stat"><div class="l">Expenses</div><div class="v neg">'+pkr(sum("expense",ym))+'</div></div></div>';
@@ -241,7 +323,9 @@ html[data-mode="dark"] .btn:not(.inc):not(.exp):not(.ghost):not(.danger){backgro
     var rec = sorted(state.txs).slice(0,8);
     if(!rec.length) h += '<div class="empty">No transactions yet. Add your first income or expense.</div>';
     else h += '<div class="list">'+rec.map(txRow).join("")+'</div>';
-    h += '<div class="row2" style="margin-top:16px"><button class="btn inc" data-add="income">Add income</button><button class="btn exp" data-add="expense">Add expense</button></div>';
+    h += '<div class="row2" style="margin-top:16px"><button class="btn inc" data-add="income">Add income</button><button class="btn exp" data-add="expense">Add expense</button></div>'+
+      '<button class="btn ghost block" style="margin-top:10px" data-transfer="new">Transfer between accounts</button>'+
+      '<button class="btn block" style="margin-top:10px" data-rep="1">Monthly settlement report</button>';
     return h;
   }
 
@@ -273,15 +357,147 @@ html[data-mode="dark"] .btn:not(.inc):not(.exp):not(.ghost):not(.danger){backgro
     return h;
   }
 
-  function accountsHTML(){
-    var h = '<h2 style="margin-top:4px">Accounts</h2><p class="hint">Tap an account to rename it or set its opening balance.</p><div class="accs">';
-    state.accounts.forEach(function(a){
-      var b = balanceOf(a);
-      h += '<button class="card acc tx" style="display:flex" data-acc="'+a.id+'"><div><b>'+esc(a.name)+'</b><div class="sub">Opening: '+pkr(a.opening)+'</div></div>'+
-           '<div class="bal '+(b<0?"neg":"")+'">'+pkr(b)+'</div></button>';
+  function reportHTML(){
+    var ym=repMonth, L=vis(), ids=L.map(function(a){return a.id;}), ms={}, cats={}, k={income:0,expense:0,transfer:0,loan:0};
+    ms[today().slice(0,7)]=1; ms[ym]=1;
+    state.txs.concat(state.transfers,state.loans,state.repays).forEach(function(x){ ms[x.date.slice(0,7)]=1; });
+    var R=L.map(function(a){return {a:a,o:Number(a.opening)||0,i:0,u:0};});
+    allMoves().forEach(function(m){
+      var r=R.filter(function(x){return x.a.id===m.a;})[0]; if(!r) return;
+      var y=m.d.slice(0,7);
+      if(y<ym) r.o+=m.v;
+      else if(y===ym){
+        if(m.v>0) r.i+=m.v; else r.u-=m.v;
+        k[m.k]+=m.v;
+        if(m.k==="expense"){ var c=m.l.slice(10); cats[c]=(cats[c]||0)-m.v; }
+      }
     });
-    h += '</div><p class="hint">Balance = opening balance + income − expenses.</p>';
+    var open=0, close=0; R.forEach(function(r){ open+=r.o; close+=r.o+r.i-r.u; });
+    var sv=0; state.transfers.forEach(function(t){
+      if(t.date.slice(0,7)!==ym) return;
+      var f=acc(t.from), to=acc(t.to); if(!f||!to) return;
+      if(isSave(to)&&!isSave(f)) sv+=t.amount; else if(isSave(f)&&!isSave(to)) sv-=t.amount;
+    });
+    var lg=0,lt=0,rr=0,rp=0,rc=0,py=0;
+    state.loans.forEach(function(l){ var rem=l.amount-repaid(l); if(l.kind==="given") rc+=rem; else py+=rem;
+      if(l.date.slice(0,7)===ym){ if(l.kind==="given") lg+=l.amount; else lt+=l.amount; } });
+    state.repays.forEach(function(r){ var l=loan(r.loan); if(l&&r.date.slice(0,7)===ym){ if(l.kind==="given") rr+=r.amount; else rp+=r.amount; } });
+    function ln(l,v,c){ return '<div class="setrow" style="padding:8px 0;border-bottom:1px solid var(--line)"><span>'+l+'</span><b class="'+(c||"")+'">'+v+'</b></div>'; }
+    var h='<button class="back" data-back="1">‹ Home</button><h2 style="margin-top:2px">Monthly settlement</h2>'+
+      '<div class="bar"><select id="rm">'+Object.keys(ms).sort().reverse().map(function(m){return '<option value="'+m+'"'+(m===ym?" selected":"")+'>'+monthLabel(m)+'</option>';}).join("")+'</select></div>'+
+      '<p class="hint" style="margin-top:0">Includes visible accounts only. Transfers between them do not change the total.</p>'+
+      '<div class="card">'+ln("Opening balance (previous month closing)",pkr(open))+ln("+ Income",pkr(k.income),"pos")+ln("− Expenses",pkr(-k.expense),"neg")+
+      (k.loan?ln("± Loans and repayments",(k.loan>0?"+ ":"− ")+pkr(Math.abs(k.loan))):"")+
+      (k.transfer?ln("± Transfers to hidden accounts",(k.transfer>0?"+ ":"− ")+pkr(Math.abs(k.transfer))):"")+
+      ln("Closing balance",pkr(close))+'</div>'+
+      '<h2>Savings</h2><div class="card">'+ln("Monthly savings (income − expenses)",pkr(k.income+k.expense),k.income+k.expense<0?"neg":"pos")+ln("Moved into saving accounts",pkr(sv))+'</div>'+
+      '<h2>Account-wise</h2><div class="list">'+R.map(function(r){
+        return '<div class="tx"><div class="mid"><b>'+esc(r.a.name)+'</b><span>Opening '+pkr(r.o)+' · In '+pkr(r.i)+' · Out '+pkr(r.u)+'</span></div><div class="amt">'+pkr(r.o+r.i-r.u)+'</div></div>';
+      }).join("")+'</div>'+
+      '<h2>Expenses by category</h2>'+(Object.keys(cats).length?'<div class="card">'+Object.keys(cats).sort(function(a,b){return cats[b]-cats[a];}).map(function(c){return ln(esc(c),pkr(cats[c]));}).join("")+'</div>':'<div class="empty">No expenses this month.</div>')+
+      '<h2>Loans</h2><div class="card">'+ln("Loans given this month",pkr(lg))+ln("Loans taken this month",pkr(lt))+ln("Repayments received",pkr(rr))+ln("Repayments paid",pkr(rp))+ln("Still to receive (now)",pkr(rc),"pos")+ln("Still to pay (now)",pkr(py),"neg")+'</div>'+
+      '<p class="hint"><b>Next month opening balance: '+pkr(close)+'</b></p>';
     return h;
+  }
+
+  function accountsHTML(){
+    if(accSub==="stmt") return stmtHTML();
+    var sp=state.accounts.filter(notSave), sv=state.accounts.filter(isSave);
+    var h = '<h2 style="margin-top:4px">Spending accounts</h2><div class="accs">'+sp.map(function(a){return accCard(a,1);}).join("")+'</div>';
+    h += '<h2>Savings</h2><div class="accs">'+(sv.length?sv.map(function(a){return accCard(a,1);}).join(""):'<div class="empty">No saving account. Add one with a name like “Saving – Hajj”.</div>')+'</div>';
+    h += '<p class="hint">Tap an account to rename it, set its opening balance or show/hide it. Hidden accounts are left out of totals and the combined statement.</p>';
+    h += '<div class="row2"><button class="btn" data-transfer="new">Transfer money</button><button class="btn ghost" data-newacc="1">Add account</button></div>';
+    h += '<button class="btn ghost block" style="margin-top:10px" data-stmt="1">Account statements</button>';
+    h += '<h2>Transfer history</h2><p class="hint" style="margin-top:0">Transfers only move money between accounts. They are not income or expense.</p>';
+    var tr = state.transfers.slice().sort(function(a,b){ return a.date<b.date?1:a.date>b.date?-1:(a.id<b.id?1:-1); });
+    if(!tr.length) h += '<div class="empty">No transfers yet.</div>';
+    else h += '<div class="list">'+tr.map(function(t){
+      return '<button class="tx transfer" data-transfer="'+t.id+'"><div class="dot">⇄</div>'+
+        '<div class="mid"><b>'+esc(accName(t.from))+' → '+esc(accName(t.to))+'</b><span>'+dmy(t.date)+(t.note?' · '+esc(t.note):'')+'</span></div>'+
+        '<div class="amt">'+pkr(t.amount)+'</div></button>';
+    }).join("")+'</div>';
+    return h;
+  }
+
+  function stmtHTML(){
+    var k=stmt.acc;
+    if(k!=="all"&&k!=="spend"&&k!=="save"&&!acc(k)) k=stmt.acc="all";
+    var L = k==="all"?vis():k==="spend"?vis().filter(notSave):k==="save"?vis().filter(isSave):[acc(k)];
+    var ids=L.map(function(a){return a.id;}), rows=[];
+    allMoves().forEach(function(m){
+      if(ids.indexOf(m.a)<0) return;
+      if(m.k==="transfer" && ids.indexOf(m.x)>=0){ if(m.v>0) return; m=Object.assign({},m,{v:0,l:"Transfer "+accName(m.a)+" → "+accName(m.x)}); }
+      rows.push(m);
+    });
+    rows.sort(function(a,b){ return a.d<b.d?-1:a.d>b.d?1:(a.id<b.id?-1:a.id>b.id?1:0); });
+    var run=L.reduce(function(s,a){return s+(Number(a.opening)||0);},0), open=run, inn=0, out=0, shown=[], months={};
+    rows.forEach(function(m){
+      var ym=m.d.slice(0,7); months[ym]=1;
+      if(stmt.month && ym<stmt.month){ run+=m.v; open=run; return; }
+      if(stmt.month && ym>stmt.month) return;
+      run+=m.v; if(m.v>0) inn+=m.v; else if(m.v<0) out-=m.v;
+      shown.push(Object.assign({},m,{b:run}));
+    });
+    var close=shown.length?shown[shown.length-1].b:open, single=ids.length===1&&k!=="all"&&k!=="spend"&&k!=="save";
+    var o=[["all","Combined (visible accounts)"],["spend","Spending accounts (visible)"],["save","Savings (visible)"]];
+    state.accounts.forEach(function(a){ o.push([a.id,a.name]); });
+    var h='<button class="back" data-back="1">‹ Accounts</button><h2 style="margin-top:2px">Statement</h2>'+
+      '<div class="bar"><select id="sa">'+o.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===k?" selected":"")+'>'+esc(x[1])+'</option>';}).join("")+'</select>'+
+      '<select id="sm" style="max-width:130px"><option value="">All time</option>'+Object.keys(months).sort().reverse().map(function(m){return '<option value="'+m+'"'+(m===stmt.month?" selected":"")+'>'+monthLabel(m)+'</option>';}).join("")+'</select></div>'+
+      '<div class="row2"><div class="card stat"><div class="l">Opening</div><div class="v">'+pkr(open)+'</div></div><div class="card stat"><div class="l">Closing</div><div class="v">'+pkr(close)+'</div></div>'+
+      '<div class="card stat"><div class="l">Money in</div><div class="v pos">'+pkr(inn)+'</div></div><div class="card stat"><div class="l">Money out</div><div class="v neg">'+pkr(out)+'</div></div></div><div class="list" style="margin-top:12px">';
+    if(!shown.length) h+='<div class="empty">No entries for this selection.</div>';
+    shown.reverse().forEach(function(m){
+      h+='<div class="tx"><div class="mid"><b>'+esc(m.l)+'</b><span>'+dmy(m.d)+(single?"":" · "+esc(accName(m.a)))+(m.s?" · "+esc(m.s):"")+'</span></div>'+
+        '<div style="text-align:right"><div class="amt '+(m.v>0?"pos":m.v<0?"neg":"")+'">'+(m.v>0?"+ ":m.v<0?"− ":"⇄ ")+pkr(m.v===0?m.amt:Math.abs(m.v))+'</div><div class="hint" style="margin:0">Bal '+pkr(m.b)+'</div></div></div>';
+    });
+    return h+'</div>';
+  }
+
+  function loansHTML(){
+    if(ledgerP) return ledgerHTML();
+    var rc=0,py=0; state.loans.forEach(function(L){ var r=L.amount-repaid(L); if(L.kind==="given") rc+=r; else py+=r; });
+    var h='<h2 style="margin-top:4px">Loans</h2><div class="row2"><div class="card stat"><div class="l">You will receive</div><div class="v pos">'+pkr(rc)+'</div></div><div class="card stat"><div class="l">You have to pay</div><div class="v neg">'+pkr(py)+'</div></div></div>'+
+      '<div class="row2" style="margin-top:10px"><button class="btn inc" data-newloan="given">Loan given</button><button class="btn exp" data-newloan="taken">Loan taken</button></div>'+
+      '<div class="seg" style="margin-top:14px">'+[["people","People"],["given","Given"],["taken","Taken"]].map(function(x){return '<button data-lt="'+x[0]+'" class="'+(loanTab===x[0]?"on":"")+'">'+x[1]+'</button>';}).join("")+'</div><div class="list" style="margin-top:10px">';
+    if(loanTab==="people"){
+      var P=people();
+      if(!P.length) h+='<div class="empty">No loan records yet.</div>';
+      P.forEach(function(p){
+        h+='<button class="tx" data-person="'+esc(p.key)+'"><div class="mid"><b>'+esc(p.name)+'</b><span>'+(p.net>0?"Owes you":p.net<0?"You owe":"Settled")+' · '+p.n+(p.n>1?" loans":" loan")+'</span></div>'+(p.net?'<div class="amt '+(p.net>0?"pos":"neg")+'">'+pkr(Math.abs(p.net))+'</div>':'')+'</button>';
+      });
+    } else {
+      var ls=sorted(state.loans.filter(function(L){return L.kind===loanTab;}));
+      if(!ls.length) h+='<div class="empty">No loans '+loanTab+' yet.</div>';
+      ls.forEach(function(L){
+        var st=status(L);
+        h+='<button class="tx" data-loan="'+L.id+'"><div class="mid"><b>'+esc(L.person)+'</b><span>'+dmy(L.date)+' · '+esc(accName(L.acc))+'</span></div><div style="text-align:right"><div class="amt">'+pkr(L.amount)+'</div><span class="badge '+(st==="Completed"?"ok":st==="Pending"?"warn":"")+'">'+st+(st==="Completed"?"":" · left "+pkr(L.amount-repaid(L)))+'</span></div></button>';
+      });
+    }
+    return h+'</div>';
+  }
+
+  function ledgerHTML(){
+    var P=people().filter(function(p){return p.key===ledgerP;})[0];
+    if(!P){ ledgerP=""; return loansHTML(); }
+    var rows=[];
+    state.loans.forEach(function(L){
+      if(L.person.trim().toLowerCase()!==ledgerP) return;
+      var g=L.kind==="given";
+      rows.push({d:L.date,id:L.id,loan:L.id,v:g?L.amount:-L.amount,l:g?"Loan given":"Loan taken",a:L.acc,n:L.note});
+      state.repays.forEach(function(r){ if(r.loan===L.id) rows.push({d:r.date,id:r.id,loan:L.id,v:g?-r.amount:r.amount,l:g?"Repayment received":"Repayment paid",a:r.acc,n:r.note}); });
+    });
+    rows.sort(function(a,b){ return a.d<b.d?-1:a.d>b.d?1:(a.id<b.id?-1:1); });
+    var run=0; rows.forEach(function(r){ run+=r.v; r.b=run; });
+    var h='<button class="back" data-back="1">‹ Loans</button><h2 style="margin-top:2px">'+esc(P.name)+'</h2>'+
+      '<div class="card stat"><div class="l">'+(P.net>0?"Owes you":P.net<0?"You owe":"Settled")+'</div><div class="v '+(P.net>0?"pos":P.net<0?"neg":"")+'">'+pkr(Math.abs(P.net))+'</div></div>'+
+      '<div class="row2" style="margin-top:10px"><button class="btn inc" data-newloan="given" data-p="'+esc(P.name)+'">Loan given</button><button class="btn exp" data-newloan="taken" data-p="'+esc(P.name)+'">Loan taken</button></div>'+
+      '<h2>Ledger</h2><p class="hint" style="margin-top:0">Balance: positive means they owe you, negative means you owe them. Tap a row to see repayments.</p><div class="list">';
+    rows.reverse().forEach(function(r){
+      h+='<button class="tx" data-loan="'+r.loan+'"><div class="mid"><b>'+r.l+'</b><span>'+dmy(r.d)+' · '+esc(accName(r.a))+(r.n?' · '+esc(r.n):'')+'</span></div>'+
+        '<div style="text-align:right"><div class="amt">'+pkr(Math.abs(r.v))+'</div><div class="hint" style="margin:0">Bal '+pkr(r.b)+'</div></div></button>';
+    });
+    return h+'</div>';
   }
 
   function applyTheme(){
@@ -303,7 +519,61 @@ html[data-mode="dark"] .btn:not(.inc):not(.exp):not(.ghost):not(.danger){backgro
       accents.map(function(x){return '<button class="sw '+(st.accent===x[0]?"on":"")+'" data-accent="'+x[0]+'"><i style="background:'+x[2]+'"></i>'+x[1]+'</button>';}).join("")+'</div>';
     h += '<h2>Privacy</h2><div class="card setrow"><div><b>Hide balances</b><div class="hint" style="margin:2px 0 0">You can also tap the eye button at the top.</div></div>'+
       '<button class="btn '+(st.hide?"":"ghost")+'" data-hide="1">'+(st.hide?"Hidden":"Visible")+'</button></div>';
+    h += '<h2>App lock</h2><div class="card"><div class="setrow"><div><b>PIN lock</b><div class="hint" style="margin:2px 0 0">'+(st.pin?"On. Asked when you open the app or return after 15 seconds."+(st.rec?"":" Recovery is not set: tap Change PIN to add it."):"Off")+'</div></div>'+
+      '<button class="btn '+(st.pin?"ghost":"")+'" data-pin="'+(st.pin?"off":"set")+'">'+(st.pin?"Turn off":"Set PIN")+'</button></div>'+
+      (st.pin?'<button class="btn ghost block" style="margin-top:10px" data-pin="change">Change PIN</button>':'')+'</div>'+
+      '<p class="hint">Fingerprint and pattern lock need the Android APK version.</p>';
     return h;
+  }
+
+  /* ---------- PIN lock ---------- */
+  var entered="", fails=0, lockUntil=0, hiddenAt=0;
+  async function hashPin(pin){
+    var str=(state.settings.salt||"")+pin;
+    try{
+      var b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0");}).join("");
+    }catch(e){ var h=5381; for(var i=0;i<str.length;i++) h=((h<<5)+h+str.charCodeAt(i))|0; return "f"+h; }
+  }
+  function paintDots(){ $("dots").innerHTML=[0,1,2,3].map(function(i){return '<i class="'+(i<entered.length?"f":"")+'"></i>';}).join(""); }
+  function lockNow(){
+    if(!state.settings.pin) return;
+    closeSheet(); entered=""; paintDots(); $("lockMsg").textContent=""; $("lock").classList.add("on");
+  }
+  async function checkPin(){
+    var h=await hashPin(entered);
+    if(h===state.settings.pin){ fails=0; entered=""; $("lock").classList.remove("on"); return; }
+    entered=""; paintDots(); fails++;
+    if(fails>=5){ fails=0; lockUntil=Date.now()+30000; $("lockMsg").textContent="Too many attempts. Wait 30 seconds."; }
+    else $("lockMsg").textContent="Wrong PIN";
+  }
+  function keyPress(k){
+    if(Date.now()<lockUntil){ $("lockMsg").textContent="Wait "+Math.ceil((lockUntil-Date.now())/1000)+" seconds"; return; }
+    if(k==="x") entered=entered.slice(0,-1); else if(entered.length<4) entered+=k;
+    paintDots(); if(entered.length===4) checkPin();
+  }
+  function pinSheet(mode){
+    var st=state.settings, need=mode!=="set", ask=mode!=="off";
+    function inp(id){ return '<input id="'+id+'" type="password" inputmode="numeric" maxlength="4" autocomplete="off">'; }
+    var h='<h3>'+(mode==="set"?"Set PIN":mode==="change"?"Change PIN":"Turn off PIN")+'</h3>'+
+      (need?'<label for="pO">Current PIN</label>'+inp("pO"):"")+
+      (ask?'<label for="pN">New 4-digit PIN</label>'+inp("pN")+'<label for="pC">Confirm new PIN</label>'+inp("pC")+
+        '<label for="pR">Last 4 digits of your CNIC (for PIN recovery)</label>'+inp("pR")+'<p class="hint" style="margin-top:4px">Only these 4 digits are kept, scrambled. The full number is never stored.'+(mode==="change"&&st.rec?" Leave blank to keep the current ones.":"")+'</p>':"")+
+      '<p class="hint">Forgot the PIN? You can reset it with the CNIC digits above. Without them the only way in is erasing all app data.</p>'+
+      '<div class="actions"><button class="btn ghost" id="pX">Cancel</button><button class="btn" id="pS">Save</button></div>';
+    openSheet(h); $("pX").onclick=closeSheet;
+    $("pS").onclick=async function(){
+      if(need && (await hashPin($("pO").value))!==st.pin){ toast("Current PIN is wrong"); return; }
+      if(mode==="off"){ st.pin=""; st.rec=""; save(); closeSheet(); render(); toast("PIN turned off"); return; }
+      var n=$("pN").value;
+      if(!/^\d{4}$/.test(n)){ toast("PIN must be 4 digits"); return; }
+      if(n!==$("pC").value){ toast("PINs do not match"); return; }
+      var r=$("pR").value;
+      if((mode==="set"||!st.rec||r) && !/^\d{4}$/.test(r)){ toast("Enter the last 4 digits of your CNIC"); return; }
+      if(!st.salt) st.salt=uid();
+      st.pin=await hashPin(n);
+      if(r) st.rec=await hashPin("R"+r); save(); closeSheet(); render(); toast("PIN saved");
+    };
   }
 
   /* ---------- sheets ---------- */
@@ -367,28 +637,146 @@ html[data-mode="dark"] .btn:not(.inc):not(.exp):not(.ghost):not(.danger){backgro
     if(!t) setTimeout(function(){ $("fAmt").focus(); },50);
   }
 
-  function accSheet(id){
-    var a = state.accounts.filter(function(x){return x.id===id;})[0];
-    var h = '<h3>Edit account</h3>'+
-      '<label for="aName">Account name</label><input id="aName" type="text" maxlength="40" value="'+esc(a.name)+'">'+
-      '<label for="aOpen">Opening balance (Rs)</label><input id="aOpen" type="number" inputmode="decimal" step="any" value="'+a.opening+'">'+
-      '<p class="hint">Changing the opening balance changes the current balance by the same amount. Your transactions stay as they are.</p>'+
-      '<div class="actions"><button class="btn ghost" id="aCancel">Cancel</button><button class="btn" id="aSave">Save</button></div>';
+  function transferSheet(id){
+    var t = id && id!=="new" ? state.transfers.filter(function(x){return x.id===id;})[0] : null;
+    var accs = state.accounts;
+    function opts(sel){ return accs.map(function(a){return '<option value="'+a.id+'"'+(a.id===sel?" selected":"")+'>'+esc(a.name)+'</option>';}).join(""); }
+    var defFrom = t?t.from:accs[0].id, defTo = t?t.to:(accs.filter(isSave)[0]||accs[accs.length-1]).id;
+    var h = '<h3>'+(t?"Edit transfer":"Transfer money")+'</h3>'+
+      '<label for="tFrom">From</label><select id="tFrom">'+opts(defFrom)+'</select>'+
+      '<div style="text-align:center;margin-top:10px"><button class="btn ghost" id="tSwap" type="button">⇅ Swap accounts</button></div>'+
+      '<label for="tTo">To</label><select id="tTo">'+opts(defTo)+'</select>'+
+      '<label for="tAmt">Amount (Rs)</label><input id="tAmt" type="number" inputmode="decimal" min="0" step="any" placeholder="0" value="'+(t?t.amount:"")+'">'+
+      '<label for="tDate">Date</label><input id="tDate" type="date" value="'+(t?t.date:today())+'">'+
+      '<label for="tNote">Description / remarks</label><input id="tNote" type="text" maxlength="120" value="'+esc(t?t.note:"")+'">'+
+      '<div class="actions">'+(t?'<button class="btn danger" id="tDel">Delete</button>':'<button class="btn ghost" id="tCancel">Cancel</button>')+
+      '<button class="btn" id="tSave">Save</button></div>';
     openSheet(h);
-    $("aCancel").onclick = closeSheet;
-    $("aSave").onclick = function(){
-      var name = $("aName").value.trim();
-      var open = parseFloat($("aOpen").value);
+    $("tSwap").onclick = function(){
+      var a=$("tFrom").value; $("tFrom").value=$("tTo").value; $("tTo").value=a;
+    };
+    if($("tCancel")) $("tCancel").onclick = closeSheet;
+    if($("tDel")) $("tDel").onclick = function(){
+      if(confirm("Delete this transfer? Both account balances will go back.")){
+        state.transfers = state.transfers.filter(function(x){return x.id!==t.id;});
+        save(); closeSheet(); render(); toast("Deleted");
+      }
+    };
+    $("tSave").onclick = function(){
+      var from=$("tFrom").value, to=$("tTo").value, amt=parseFloat($("tAmt").value), date=$("tDate").value;
+      if(from===to){ toast("Choose two different accounts"); return; }
+      if(!(amt>0)){ toast("Enter an amount greater than 0"); $("tAmt").focus(); return; }
+      if(!date){ toast("Choose a date"); return; }
+      var src = accs.filter(function(a){return a.id===from;})[0];
+      var avail = balanceOf(src) + (t && t.from===from ? t.amount : 0) - (t && t.to===from ? t.amount : 0);
+      if(amt>avail && !confirm(src.name+" has only "+pkr(avail)+". This transfer will make it negative. Continue?")) return;
+      var rec = {id:t?t.id:uid(), from:from, to:to, amount:Math.round(amt*100)/100, date:date, note:$("tNote").value.trim()};
+      if(t) state.transfers = state.transfers.map(function(x){return x.id===t.id?rec:x;});
+      else state.transfers.push(rec);
+      save(); closeSheet(); render(); toast(t?"Updated":"Transfer saved");
+    };
+    if(!t) setTimeout(function(){ $("tAmt").focus(); },50);
+  }
+
+  function accSheet(id){
+    var nw=id==="new", a=nw?{name:"",type:"bank",opening:0,visible:true}:acc(id);
+    var h='<h3>'+(nw?"Add account":"Edit account")+'</h3>'+
+      '<label for="aName">Account name</label><input id="aName" type="text" maxlength="40" placeholder="e.g. Saving – Hajj" value="'+esc(a.name)+'">'+
+      '<label for="aType">Account type</label><select id="aType">'+Object.keys(TYPES).map(function(k){return '<option value="'+k+'"'+(a.type===k?" selected":"")+'>'+TYPES[k]+'</option>';}).join("")+'</select>'+
+      '<label for="aOpen">Opening balance (Rs)</label><input id="aOpen" type="number" inputmode="decimal" step="any" value="'+a.opening+'">'+
+      '<label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input id="aVis" type="checkbox" style="width:auto" '+(a.visible!==false?"checked":"")+'> Show in Home, totals and combined statement</label>'+
+      '<div class="actions">'+(nw?'<button class="btn ghost" id="aCancel">Cancel</button>':'<button class="btn danger" id="aDel">Delete</button>')+'<button class="btn" id="aSave">Save</button></div>';
+    openSheet(h);
+    if($("aCancel")) $("aCancel").onclick=closeSheet;
+    if($("aDel")) $("aDel").onclick=function(){
+      if(allMoves().some(function(m){return m.a===id;})){ toast("This account has entries. Turn off “Show” to hide it instead."); return; }
+      if(confirm("Delete this account?")){ state.accounts=state.accounts.filter(function(x){return x.id!==id;}); save(); closeSheet(); render(); toast("Deleted"); }
+    };
+    $("aSave").onclick=function(){
+      var name=$("aName").value.trim(), open=parseFloat($("aOpen").value);
       if(!name){ toast("Enter an account name"); return; }
-      a.name = name; a.opening = isNaN(open)?0:open;
-      save(); closeSheet(); render(); toast("Account updated");
+      if(nw){ a={id:uid()}; state.accounts.push(a); }
+      a.name=name; a.type=$("aType").value; a.opening=isNaN(open)?0:open; a.visible=$("aVis").checked;
+      save(); closeSheet(); render(); toast(nw?"Account added":"Account updated");
+    };
+  }
+
+  function loanSheet(kind,id,person){
+    var L=id?loan(id):null; if(L) kind=L.kind; var g=kind==="given", names={};
+    state.loans.forEach(function(l){ names[l.person.trim()]=1; });
+    var h='<h3>'+(L?"Edit loan":g?"Loan given":"Loan taken")+'</h3>'+
+      '<label for="lP">Person name</label><input id="lP" list="pl" maxlength="40" value="'+esc(L?L.person:person||"")+'"><datalist id="pl">'+Object.keys(names).map(function(n){return '<option value="'+esc(n)+'">';}).join("")+'</datalist>'+
+      '<label for="lA">Loan amount (Rs)</label><input id="lA" type="number" inputmode="decimal" min="0" step="any" value="'+(L?L.amount:"")+'">'+
+      '<label for="lAcc">'+(g?"Paid from":"Received in")+'</label><select id="lAcc">'+accOpts(L?L.acc:"")+'</select>'+
+      '<label for="lD">Loan date</label><input id="lD" type="date" value="'+(L?L.date:today())+'">'+
+      '<label for="lN">Description / remarks</label><input id="lN" type="text" maxlength="120" value="'+esc(L?L.note:"")+'">'+
+      '<div class="actions">'+(L?'<button class="btn danger" id="lDel">Delete</button>':'<button class="btn ghost" id="lC">Cancel</button>')+'<button class="btn" id="lS">Save</button></div>';
+    openSheet(h);
+    if($("lC")) $("lC").onclick=closeSheet;
+    if($("lDel")) $("lDel").onclick=function(){
+      if(confirm("Delete this loan and all its repayments?")){
+        state.loans=state.loans.filter(function(x){return x.id!==id;}); state.repays=state.repays.filter(function(r){return r.loan!==id;});
+        save(); closeSheet(); render(); toast("Deleted");
+      }
+    };
+    $("lS").onclick=function(){
+      var p=$("lP").value.trim(), a=parseFloat($("lA").value), d=$("lD").value;
+      if(!p){ toast("Enter the person's name"); return; }
+      if(!(a>0)){ toast("Enter an amount greater than 0"); return; }
+      if(!d){ toast("Choose a date"); return; }
+      if(L && a<repaid(L)){ toast("Amount is less than already repaid ("+pkr(repaid(L))+")"); return; }
+      var rec={id:L?L.id:uid(),kind:kind,person:p,amount:Math.round(a*100)/100,date:d,acc:$("lAcc").value,note:$("lN").value.trim()};
+      if(L) state.loans=state.loans.map(function(x){return x.id===L.id?rec:x;}); else state.loans.push(rec);
+      save(); closeSheet(); render(); toast("Saved");
+    };
+    if(!L) setTimeout(function(){ $(person?"lA":"lP").focus(); },50);
+  }
+
+  function loanDetail(id){
+    var L=loan(id); if(!L){ closeSheet(); return; }
+    var p=repaid(L), rem=L.amount-p, g=L.kind==="given";
+    var reps=state.repays.filter(function(r){return r.loan===id;}).sort(function(a,b){return a.date<b.date?-1:1;});
+    var h='<h3>'+esc(L.person)+'</h3><p class="hint" style="margin-top:0">'+(g?"Loan given":"Loan taken")+' · '+dmy(L.date)+' · '+esc(accName(L.acc))+(L.note?' · '+esc(L.note):'')+'</p>'+
+      '<div class="row2"><div class="card stat"><div class="l">Loan amount</div><div class="v">'+pkr(L.amount)+'</div></div><div class="card stat"><div class="l">Remaining</div><div class="v '+(rem>0?"neg":"pos")+'">'+pkr(rem)+'</div></div></div>'+
+      '<p class="hint">Status: <b>'+status(L)+'</b> · Repaid '+pkr(p)+'</p><h2 style="margin:12px 2px 8px">Repayments</h2>'+
+      (reps.length?'<div class="list">'+reps.map(function(r){return '<button class="tx" data-r="'+r.id+'"><div class="mid"><b>'+pkr(r.amount)+'</b><span>'+dmy(r.date)+' · '+esc(accName(r.acc))+(r.note?' · '+esc(r.note):'')+'</span></div></button>';}).join("")+'</div>':'<div class="empty">No repayments yet.</div>')+
+      '<div class="actions"><button class="btn ghost" id="dEdit">Edit loan</button>'+(rem>0?'<button class="btn" id="dAdd">Add repayment</button>':'<button class="btn ghost" id="dClose">Close</button>')+'</div>';
+    openSheet(h);
+    $("dEdit").onclick=function(){ loanSheet(L.kind,id); };
+    if($("dAdd")) $("dAdd").onclick=function(){ repaySheet(id); };
+    if($("dClose")) $("dClose").onclick=closeSheet;
+    document.querySelectorAll("#sheet [data-r]").forEach(function(b){ b.onclick=function(){ repaySheet(id,b.dataset.r); }; });
+  }
+
+  function repaySheet(lid,rid){
+    var L=loan(lid), R=rid?state.repays.filter(function(r){return r.id===rid;})[0]:null, g=L.kind==="given";
+    var rem=L.amount-repaid(L)+(R?R.amount:0);
+    var h='<h3>'+(R?"Edit repayment":"Add repayment")+'</h3><p class="hint" style="margin-top:0">'+esc(L.person)+' · remaining '+pkr(rem)+'</p>'+
+      '<label for="rA">Repayment amount (Rs)</label><input id="rA" type="number" inputmode="decimal" min="0" step="any" value="'+(R?R.amount:rem)+'">'+
+      '<label for="rAcc">'+(g?"Received in":"Paid from (you can choose a Saving account)")+'</label><select id="rAcc">'+accOpts(R?R.acc:L.acc)+'</select>'+
+      '<label for="rD">Date</label><input id="rD" type="date" value="'+(R?R.date:today())+'">'+
+      '<label for="rN">Description / remarks</label><input id="rN" type="text" maxlength="120" value="'+esc(R?R.note:"")+'">'+
+      '<div class="actions">'+(R?'<button class="btn danger" id="rDel">Delete</button>':'<button class="btn ghost" id="rC">Cancel</button>')+'<button class="btn" id="rS">Save</button></div>';
+    openSheet(h);
+    if($("rC")) $("rC").onclick=function(){ loanDetail(lid); };
+    if($("rDel")) $("rDel").onclick=function(){
+      if(confirm("Delete this repayment?")){ state.repays=state.repays.filter(function(x){return x.id!==rid;}); save(); render(); loanDetail(lid); toast("Deleted"); }
+    };
+    $("rS").onclick=function(){
+      var a=parseFloat($("rA").value), d=$("rD").value;
+      if(!(a>0)){ toast("Enter an amount greater than 0"); return; }
+      if(a>rem+0.001){ toast("More than the remaining "+pkr(rem)); return; }
+      if(!d){ toast("Choose a date"); return; }
+      var rec={id:R?R.id:uid(),loan:lid,amount:Math.round(a*100)/100,date:d,acc:$("rAcc").value,note:$("rN").value.trim()};
+      if(R) state.repays=state.repays.map(function(x){return x.id===R.id?rec:x;}); else state.repays.push(rec);
+      save(); render(); loanDetail(lid); toast("Repayment saved");
     };
   }
 
   /* ---------- events ---------- */
   document.querySelector("nav").addEventListener("click", function(e){
     var b = e.target.closest("button"); if(!b) return;
-    tab = b.dataset.tab; render();
+    tab = b.dataset.tab; accSub = ""; ledgerP = ""; homeSub = ""; render();
   });
   $("view").addEventListener("click", function(e){
     var add = e.target.closest("[data-add]");
@@ -398,6 +786,20 @@ html[data-mode="dark"] .btn:not(.inc):not(.exp):not(.ghost):not(.danger){backgro
       var t = state.txs.filter(function(x){return x.id===ed.dataset.edit;})[0];
       if(t) txSheet(t.type, t.id); return;
     }
+    var tf = e.target.closest("[data-transfer]");
+    if(tf){ transferSheet(tf.dataset.transfer); return; }
+    var g;
+    var pg=e.target.closest("[data-pin]");
+    if(pg){ pinSheet(pg.dataset.pin); return; }
+    if(e.target.closest("[data-rep]")){ homeSub="rep"; render(); return; }
+    if((g=e.target.closest("[data-go]"))){ tab=g.dataset.go; render(); return; }
+    if(e.target.closest("[data-back]")){ accSub=""; ledgerP=""; homeSub=""; render(); return; }
+    if(e.target.closest("[data-stmt]")){ accSub="stmt"; render(); return; }
+    if(e.target.closest("[data-newacc]")){ accSheet("new"); return; }
+    if((g=e.target.closest("[data-lt]"))){ loanTab=g.dataset.lt; render(); return; }
+    if((g=e.target.closest("[data-person]"))){ ledgerP=g.dataset.person; render(); return; }
+    if((g=e.target.closest("[data-loan]"))){ loanDetail(g.dataset.loan); return; }
+    if((g=e.target.closest("[data-newloan]"))){ loanSheet(g.dataset.newloan,null,g.dataset.p||""); return; }
     var md = e.target.closest("[data-mode]");
     if(md){ state.settings.mode = md.dataset.mode; save(); render(); return; }
     var ak = e.target.closest("[data-accent]");
@@ -416,6 +818,9 @@ html[data-mode="dark"] .btn:not(.inc):not(.exp):not(.ghost):not(.danger){backgro
   });
   $("view").addEventListener("change", function(e){
     if(e.target.id==="fm"){ filter[tab].month = e.target.value; render(); }
+    if(e.target.id==="rm"){ repMonth = e.target.value; render(); }
+    if(e.target.id==="sa"){ stmt.acc = e.target.value; render(); }
+    if(e.target.id==="sm"){ stmt.month = e.target.value; render(); }
   });
   $("eye").addEventListener("click", function(){
     state.settings.hide = !state.settings.hide; save(); render();
@@ -427,7 +832,50 @@ html[data-mode="dark"] .btn:not(.inc):not(.exp):not(.ghost):not(.danger){backgro
   }
   $("sheetBg").addEventListener("click", function(e){ if(e.target===this) closeSheet(); });
 
+  "123456789".split("").concat(["","0","x"]).forEach(function(k){
+    var b=document.createElement("button"); b.type="button";
+    if(k==="") b.style.visibility="hidden"; else { b.textContent=k==="x"?"⌫":k; b.onclick=function(){ keyPress(k); }; }
+    $("pad").appendChild(b);
+  });
+  document.addEventListener("keydown",function(e){
+    if(!$("lock").classList.contains("on")) return;
+    if(/^\d$/.test(e.key)) keyPress(e.key); else if(e.key==="Backspace") keyPress("x");
+  });
+  function eraseAll(){
+    if(confirm("Erase ALL app data and remove the PIN? This cannot be undone.") && confirm("This deletes all accounts and transactions on this phone. Continue?")){
+      try{ localStorage.removeItem(KEY); }catch(e){}
+      location.reload();
+    }
+  }
+  $("forgot").onclick=function(){
+    if(!state.settings.rec){ eraseAll(); return; }
+    $("lockMsg").textContent=""; $("lock").classList.add("rc");
+  };
+  $("recX").onclick=function(){ $("lock").classList.remove("rc"); };
+  $("recErase").onclick=eraseAll;
+  $("recGo").onclick=async function(){
+    var st=state.settings, c=$("rC4").value, n=$("rN4").value, msg=$("lockMsg");
+    if(Date.now()<lockUntil){ msg.textContent="Wait "+Math.ceil((lockUntil-Date.now())/1000)+" seconds"; return; }
+    if(!/^\d{4}$/.test(c)||!/^\d{4}$/.test(n)){ msg.textContent="Enter 4 digits in each box"; return; }
+    if(n!==$("rN42").value){ msg.textContent="New PINs do not match"; return; }
+    if((await hashPin("R"+c))!==st.rec){
+      fails++;
+      if(fails>=5){ fails=0; lockUntil=Date.now()+30000; msg.textContent="Too many attempts. Wait 30 seconds."; }
+      else msg.textContent="CNIC digits are wrong";
+      return;
+    }
+    st.pin=await hashPin(n); fails=0; save();
+    ["rC4","rN4","rN42"].forEach(function(i){ $(i).value=""; });
+    entered=""; paintDots(); $("lock").classList.remove("rc","on"); toast("PIN reset");
+  };
+  document.addEventListener("visibilitychange",function(){
+    if(document.hidden) hiddenAt=Date.now();
+    else if(state.settings.pin && hiddenAt && Date.now()-hiddenAt>15000) lockNow();
+  });
+
+  if("serviceWorker" in navigator){ try{ navigator.serviceWorker.register("sw.js").catch(function(){}); }catch(e){} }
   render();
+  lockNow();
 })();
 </script>
 </body>
